@@ -21,7 +21,7 @@ datastore = "1.2.1"
 okhttp = "5.5.1"
 mlkitTranslate = "17.0.3"
 mlkitTextRecognition = "16.0.1"
-camerax = "1.6.1"
+camerax = "1.7.0"
 # Jetpack XR: Glimmer UI toolkit for Display AI Glasses + projected activities/contexts
 glimmer = "1.0.0-alpha21"
 xrProjected = "1.0.0-alpha14"
