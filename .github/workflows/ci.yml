@@ -25,7 +25,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Run unit tests and lint
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+        run: bash .github/scripts/gradle-retry.sh :app:testDebugUnitTest :app:lintDebug
 
       - name: Upload lint report
         if: always()
@@ -55,7 +55,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Validate screenshots against references
-        run: ./gradlew :app:validateDebugScreenshotTest
+        run: bash .github/scripts/gradle-retry.sh :app:validateDebugScreenshotTest
 
       - name: Upload screenshot diff report
         if: failure()
@@ -81,7 +81,7 @@ jobs:
 
       # Guards the R8/ProGuard configuration and resource shrinking.
       - name: Build minified release APK
-        run: ./gradlew :app:assembleRelease
+        run: bash .github/scripts/gradle-retry.sh :app:assembleRelease
 
   instrumented-tests:
     name: Instrumented Tests (API ${{ matrix.api-level }}${{ matrix.suffix && format(' {0}', matrix.suffix) || '' }})
@@ -161,16 +161,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       # The APKs are built before the emulator boots: a download that drops (a plugin the
-      # Gradle portal fails to serve) is retried here within seconds instead of failing the
-      # leg after the boot, and the test step below only installs and runs.
+      # Gradle portal fails to serve, a Maven Central 429) is retried with a growing backoff
+      # instead of failing the leg after the boot, and the test step below only installs
+      # and runs. A compile error is not retried.
       - name: Build the app and test APKs
-        run: |
-          for attempt in 1 2 3; do
-            ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest && exit 0
-            echo "Build attempt $attempt failed; retrying in 30 s"
-            sleep 30
-          done
-          exit 1
+        run: bash .github/scripts/gradle-retry.sh :app:assembleDebug :app:assembleDebugAndroidTest
 
       - name: Enable KVM
         run: |
@@ -344,7 +339,7 @@ jobs:
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export PATH="$SDK/platform-tools:$PATH"
-          ./gradlew :app:assembleDebug
+          bash .github/scripts/gradle-retry.sh :app:assembleDebug
           android run --apks app/build/outputs/apk/debug/app-debug.apk
           adb shell pm grant com.jpcottin.lenslate android.permission.RECORD_AUDIO
           sleep 5
@@ -374,7 +369,7 @@ jobs:
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           export PATH="$SDK/platform-tools:$PATH"
-          ./gradlew :app:assembleRelease
+          bash .github/scripts/gradle-retry.sh :app:assembleRelease
           adb install -r app/build/outputs/apk/release/app-release.apk
           adb logcat -c
           adb shell am start -W -n com.jpcottin.lenslate/.MainActivity
@@ -422,6 +417,10 @@ jobs:
           distribution: 'temurin'
 
       - uses: gradle/actions/setup-gradle@v6
+
+      # Build before the boot so a registry outage is retried here, not after it.
+      - name: Build the app and test APKs
+        run: bash .github/scripts/gradle-retry.sh :app:assembleDebug :app:assembleDebugAndroidTest
 
       - name: Set up Android Emulator Preview
         uses: ./.github/actions/preview-emulator
