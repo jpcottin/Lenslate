@@ -24,10 +24,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest
+        run: bash .github/scripts/gradle-retry.sh :app:testDebugUnitTest
 
       - name: Build minified release APK
-        run: ./gradlew :app:assembleRelease
+        run: bash .github/scripts/gradle-retry.sh :app:assembleRelease
 
       # The release build type is signed with the debug keystore (see app/build.gradle.kts),
       # so AGP writes app-release.apk, not app-release-unsigned.apk.
