@@ -8,8 +8,13 @@ plugins {
 
 android {
     namespace = "com.jpcottin.lenslate"
-    // AppFunctions and the Jetpack XR projected APIs need compileSdk 37.
-    compileSdk = 37
+    // AppFunctions and the Jetpack XR projected APIs need compileSdk 37; Glimmer pulls a Compose
+    // release that needs its 37.2 minor.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     // Required by the Compose Preview Screenshot Testing plugin (screenshotTest source set).
     experimentalProperties["android.experimental.enableScreenshotTest"] = true
