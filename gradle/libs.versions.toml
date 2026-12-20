@@ -1,6 +1,6 @@
 [versions]
 androidGradlePlugin = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksp = "2.3.15"
 androidxCore = "1.19.1"
 androidxLifecycle = "2.10.0"
