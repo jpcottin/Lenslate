@@ -188,32 +188,12 @@ jobs:
           "$SDK/cmdline-tools/latest/bin/avdmanager" list device > /dev/null
           echo "version=$("$SDK/cmdline-tools/latest/bin/sdkmanager" --version 2>/dev/null | grep -Eo '^[0-9][0-9.]*' | head -1)" >> "$GITHUB_OUTPUT"
 
-      - name: Restore AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-api-${{ matrix.api-level }}-${{ matrix.target }}-${{ matrix.gpu }}-tools${{ steps.cmdline-tools.outputs.version }}
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true' && matrix.experimental != true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: x86_64
-          profile: pixel_6
-          channel: ${{ matrix.channel || 'stable' }}
-          ram-size: ${{ matrix.ram-size }}
-          cores: ${{ matrix.cores || 2 }}
-          disk-size: ${{ matrix.disk-size }}
-          force-avd-creation: false
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -verbose -debug-metrics -metrics-collection -show-kernel -delay-adb -camera-back none
-          disable-animations: false
-          script: echo "Generated AVD snapshot for caching."
-
+      # No AVD snapshot cache: the API 37.x legs boot with -no-snapshot, so their
+      # cached AVDs were restored and never used, and the six entries (~11 GB)
+      # kept the repository over its 10 GB cache budget. GitHub then evicted
+      # entries on every run, the Gradle caches among them, so builds started
+      # cold and failed when the plugin portal or Maven Central was down. A cold
+      # boot here costs about what restoring and saving the snapshot did.
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -226,7 +206,7 @@ jobs:
           cores: ${{ matrix.cores || 2 }}
           disk-size: ${{ matrix.disk-size }}
           force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -verbose -debug-metrics -metrics-collection -show-kernel -delay-adb ${{ matrix.extra-options || '' }}
+          emulator-options: -no-snapshot -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -verbose -debug-metrics -metrics-collection -show-kernel -delay-adb ${{ matrix.extra-options || '' }}
           disable-animations: true
           emulator-boot-timeout: 900
           script: |
