@@ -163,9 +163,11 @@ jobs:
       # The APKs are built before the emulator boots: a download that drops (a plugin the
       # Gradle portal fails to serve, a Maven Central 429) is retried with a growing backoff
       # instead of failing the leg after the boot, and the test step below only installs
-      # and runs. A compile error is not retried.
+      # and runs. A compile error is not retried. The Unified Test Platform that
+      # connectedDebugAndroidTest loads is downloaded here too
+      # (resolveTestPlatformDependencies).
       - name: Build the app and test APKs
-        run: bash .github/scripts/gradle-retry.sh :app:assembleDebug :app:assembleDebugAndroidTest
+        run: bash .github/scripts/gradle-retry.sh :app:assembleDebug :app:assembleDebugAndroidTest :app:resolveTestPlatformDependencies
 
       - name: Enable KVM
         run: |
@@ -400,7 +402,7 @@ jobs:
 
       # Build before the boot so a registry outage is retried here, not after it.
       - name: Build the app and test APKs
-        run: bash .github/scripts/gradle-retry.sh :app:assembleDebug :app:assembleDebugAndroidTest
+        run: bash .github/scripts/gradle-retry.sh :app:assembleDebug :app:assembleDebugAndroidTest :app:resolveTestPlatformDependencies
 
       - name: Set up Android Emulator Preview
         uses: ./.github/actions/preview-emulator
