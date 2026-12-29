@@ -86,6 +86,9 @@ jobs:
   instrumented-tests:
     name: Instrumented Tests (API ${{ matrix.api-level }}${{ matrix.suffix && format(' {0}', matrix.suffix) || '' }})
     runs-on: ubuntu-latest
+    # A leg takes about 10 minutes; the cap stops a hang from holding a runner
+    # for the six-hour default.
+    timeout-minutes: 45
     # The API 37.x legs run on preview (16 KB page-size) system images — the only
     # API 37 images available on hosted runners — so they must not gate PRs.
     continue-on-error: ${{ matrix.experimental || false }}
@@ -198,6 +201,9 @@ jobs:
       # boot here costs about what restoring and saving the snapshot did.
       - name: Run instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
+        # Up to 15 minutes of boot (emulator-boot-timeout) plus the tests. A test
+        # that hangs fails here, and the results upload below still runs.
+        timeout-minutes: 30
         with:
           api-level: ${{ matrix.api-level }}
           target: ${{ matrix.target }}
